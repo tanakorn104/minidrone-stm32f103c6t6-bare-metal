@@ -107,6 +107,11 @@ namespace TK
             }
         }
 
+        static void print(char c)
+        {
+            write(static_cast<uint8_t>(c));
+        }
+
         static void print(uint32_t val)
         {
             char buf[10];
@@ -132,7 +137,6 @@ namespace TK
             if (val < 0)
             {
                 print('-');
-                // แปลงเป็น uint32_t ก่อนกลับเครื่องหมาย เพื่อกัน Overflow กรณีค่าต่ำสุด
                 print(static_cast<uint32_t>(-(val + 1)) + 1U);
                 return;
             }
