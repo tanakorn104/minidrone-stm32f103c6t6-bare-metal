@@ -1,0 +1,61 @@
+#include <cstdint>
+#include "tkinit.hpp"
+#include "usart1.hpp"
+#include "tim2.hpp"
+#include "I2C1.hpp"
+
+extern "C"
+{
+    void Reset_Handler(void);
+
+    __attribute__((used, section(".vector_table"))) void (*const vector_table[])(void) = {
+        (void (*)(void))0x20002800,
+        Reset_Handler};
+}
+
+uint16_t percentToDuty(uint8_t percent, uint16_t maxArr)
+{
+    if (percent >= 100)
+    {
+        return maxArr + 1;
+    }
+    return static_cast<uint16_t>((static_cast<uint32_t>(percent) * (maxArr + 1)) / 100);
+}
+
+void Reset_Handler(void)
+{
+    constexpr uint16_t pwmPrescaler = 0;
+    constexpr uint16_t pwmAutoReload = 255;
+
+    using Serial = TK::Usart1Driver<8000000>;
+    using Motors = TK::QuadPwmDriver;
+    using I2C1 = TK::I2c1Driver<8000000>; // เปลี่ยนเป็น 36000000 ถ้ารัน PLL 72 MHz
+    using IMU = TK::Mpu6050<I2C1>;
+    using BARO = TK::Bmp280<I2C1>;
+
+    Serial::init<9600>();
+    Motors::init(pwmPrescaler, pwmAutoReload);
+    Motors::setDuty(0, 0, 0, 0);
+    I2C1::init<100000>(); // ตั้งบัส I2C ที่ 100 kHz (หรือใส่ 400000 สำหรับ 400 kHz)
+
+    if (!IMU::init())  Serial::print("MPU6050 Error!\r\n");
+    if (!BARO::init()) Serial::print("BMP280 Error!\r\n");
+
+    IMU::RawData imu{};
+    BARO::Data baro{};
+    Serial::print("TIM2 PWM Ready (0-5)\r\n");
+
+    while (true)
+    {
+        uint8_t command = Serial::read();
+        Serial::write(command);
+        Serial::print("\r\n");
+
+        if (command >= '0' && command <= '5')
+        {
+            uint8_t throttlePercent = static_cast<uint8_t>((command - '0') * 10);
+            uint16_t dutyValue = percentToDuty(throttlePercent, pwmAutoReload);
+            Motors::setDuty(dutyValue, dutyValue, dutyValue, dutyValue);
+        }
+    }
+}
