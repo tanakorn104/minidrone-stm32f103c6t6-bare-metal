@@ -107,6 +107,42 @@ namespace TK
             }
         }
 
+        static void print(uint32_t val)
+        {
+            char buf[10];
+            int i = 0;
+            if (val == 0)
+            {
+                print('0');
+                return;
+            }
+            while (val > 0)
+            {
+                buf[i++] = static_cast<char>('0' + (val % 10));
+                val /= 10;
+            }
+            while (i > 0)
+            {
+                print(buf[--i]);
+            }
+        }
+
+        static void print(int32_t val)
+        {
+            if (val < 0)
+            {
+                print('-');
+                // แปลงเป็น uint32_t ก่อนกลับเครื่องหมาย เพื่อกัน Overflow กรณีค่าต่ำสุด
+                print(static_cast<uint32_t>(-(val + 1)) + 1U);
+                return;
+            }
+            print(static_cast<uint32_t>(val));
+        }
+
+        // รองรับ int / unsigned int ตรงๆ กันชนกันตอนส่ง int16_t บน arm-none-eabi-g++
+        static void print(int val)          { print(static_cast<int32_t>(val)); }
+        static void print(unsigned int val) { print(static_cast<uint32_t>(val)); }
+
         static uint8_t read()
         {
             while (!HW::SR::RXNE::read())
