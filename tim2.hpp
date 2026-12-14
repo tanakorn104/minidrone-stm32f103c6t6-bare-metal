@@ -4,6 +4,26 @@
 
 namespace TK
 {
+    // ค่าคงที่สำหรับโหมดช่องสัญญาณ Timer (CCxS และ OCxM)
+    struct TimMode
+    {
+        // CCxS[1:0] : กำหนดทิศทางของ Channel
+        static constexpr uint32_t Output    = 0b00;
+        static constexpr uint32_t Input_TI1 = 0b01;
+        static constexpr uint32_t Input_TI2 = 0b10;
+        static constexpr uint32_t Input_TRC = 0b11;
+
+        // OCxM[2:0] : กำหนดรูปแบบสัญญาณ Output Compare / PWM
+        static constexpr uint32_t Frozen    = 0b000;
+        static constexpr uint32_t Active    = 0b001;
+        static constexpr uint32_t Inactive  = 0b010;
+        static constexpr uint32_t Toggle    = 0b011;
+        static constexpr uint32_t ForceLow  = 0b100;
+        static constexpr uint32_t ForceHigh = 0b101;
+        static constexpr uint32_t PWM_Mode1 = 0b110; // Active เมื่อ CNT < CCRx
+        static constexpr uint32_t PWM_Mode2 = 0b111; // Active เมื่อ CNT > CCRx
+    };
+
     template <uintptr_t wordAddr>
     struct TIM_CR1
     {
@@ -82,34 +102,24 @@ namespace TK
             RCC::APB2ENR::IOPAEN::set(1);
             RCC::APB1ENR::TIM2EN::set(1);
 
-            GPIOA::CRL::PIN0::set(0b1011);
-            GPIOA::CRL::PIN1::set(0b1011);
-            GPIOA::CRL::PIN2::set(0b1011);
-            GPIOA::CRL::PIN3::set(0b1011);
-
             HW::PSC::VALUE::set(prescaler);
             HW::ARR::VALUE::set(autoReload);
 
-            HW::CCMR1::CC1S::set(0b00);
+            HW::CCMR1::CC1S::set(TimMode::Output);
             HW::CCMR1::OC1PE::set(1);
-            HW::CCMR1::OC1M::set(0b110);
+            HW::CCMR1::OC1M::set(TimMode::PWM_Mode1);
 
-            HW::CCMR1::CC2S::set(0b00);
+            HW::CCMR1::CC2S::set(TimMode::Output);
             HW::CCMR1::OC2PE::set(1);
-            HW::CCMR1::OC2M::set(0b110);
+            HW::CCMR1::OC2M::set(TimMode::PWM_Mode1);
 
-            HW::CCMR2::CC3S::set(0b00);
+            HW::CCMR2::CC3S::set(TimMode::Output);
             HW::CCMR2::OC3PE::set(1);
-            HW::CCMR2::OC3M::set(0b110);
+            HW::CCMR2::OC3M::set(TimMode::PWM_Mode1);
 
-            HW::CCMR2::CC4S::set(0b00);
+            HW::CCMR2::CC4S::set(TimMode::Output);
             HW::CCMR2::OC4PE::set(1);
-            HW::CCMR2::OC4M::set(0b110);
-
-            HW::CCER::CC1E::set(1);
-            HW::CCER::CC2E::set(1);
-            HW::CCER::CC3E::set(1);
-            HW::CCER::CC4E::set(1);
+            HW::CCMR2::OC4M::set(TimMode::PWM_Mode1);
 
             HW::CCR1::VALUE::set(0);
             HW::CCR2::VALUE::set(0);
@@ -118,6 +128,18 @@ namespace TK
 
             HW::CR1::ARPE::set(1);
             HW::EGR::UG::set(1);
+
+            HW::CCER::CC1E::set(1);
+            HW::CCER::CC2E::set(1);
+            HW::CCER::CC3E::set(1);
+            HW::CCER::CC4E::set(1);
+
+            // ตั้งขา PA0–PA3 เป็น AF Push-Pull 50MHz (0b1011) หลังรีเซ็ตค่า CCR = 0 แล้ว
+            GPIOA::CRL::PIN0::set(PinMode::AF_PushPull);
+            GPIOA::CRL::PIN1::set(PinMode::AF_PushPull);
+            GPIOA::CRL::PIN2::set(PinMode::AF_PushPull);
+            GPIOA::CRL::PIN3::set(PinMode::AF_PushPull);
+
             HW::CR1::CEN::set(1);
         }
 
