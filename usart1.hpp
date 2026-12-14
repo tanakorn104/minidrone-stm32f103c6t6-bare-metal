@@ -147,12 +147,18 @@ namespace TK
         static void print(int val)          { print(static_cast<int32_t>(val)); }
         static void print(unsigned int val) { print(static_cast<uint32_t>(val)); }
 
-        static uint8_t read()
+        static bool read(uint8_t &out, uint32_t timeout = 1000)
         {
             while (!HW::SR::RXNE::read())
             {
+                if (timeout == 0)
+                {
+                    return false;
+                }
+                --timeout;
             }
-            return HW::readDataRegister();
+            out = HW::readDataRegister();
+            return true;
         }
     };
 }
