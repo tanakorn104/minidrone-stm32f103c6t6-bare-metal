@@ -3,6 +3,7 @@
 #include "usart1.hpp"
 #include "tim2.hpp"
 #include "I2C1.hpp"
+#include "nrf24.hpp"
 
 extern "C"
 {
@@ -24,7 +25,8 @@ uint16_t percentToDuty(uint8_t percent, uint16_t maxArr)
 
 void delay_ms(uint32_t ms)
 {
-    for (volatile uint32_t i = 0; i < ms * 1000; i++);
+    for (volatile uint32_t i = 0; i < ms * 1000; i++)
+        ;
 }
 
 void Reset_Handler(void)
@@ -42,6 +44,11 @@ void Reset_Handler(void)
     Motors::init(pwmPrescaler, pwmAutoReload);
     Motors::setDuty(0, 0, 0, 0);
     I2C1::init<100000>(); // ตั้งบัส I2C ที่ 100 kHz (หรือใส่ 400000 สำหรับ 400 kHz)
+
+    TK::NRF24<>::init();
+    TK::AnglePacket rxPkt{};
+    TK::TelemetryPacket txPkt{};
+    txPkt.header = 0xBB;
 
     if (!IMU::init())
         Serial::print("MPU6050 Error!\r\n");
@@ -81,6 +88,9 @@ void Reset_Handler(void)
             Serial::print(imu.gy);
             Serial::print(", ");
             Serial::print(imu.gz);
+            txPkt.roll_cdeg = imu.ax;
+            txPkt.pitch_cdeg = imu.ay;
+            txPkt.yaw_cdps = imu.az;
         }
 
         if (BARO::read(baro))
@@ -103,7 +113,34 @@ void Reset_Handler(void)
             Serial::print(" Pa");
         }
 
-        Serial::print("\r\n");
-        delay_ms(200);
+        if (TK::NRF24<>::readPacket(rxPkt))
+        {
+            txPkt.header = 0xBB;
+            txPkt.seq_echo = rxPkt.seq;
+            txPkt.vbat_mv = 4000;
+            txPkt.status = 1;
+
+            TK::NRF24<>::writeAckPayload(txPkt);
+
+            Serial::print("SEQ: ");
+            Serial::print(rxPkt.seq);
+
+            Serial::print(" | R: ");
+            Serial::print(rxPkt.roll_cdeg);
+
+            Serial::print(" | P: ");
+            Serial::print(rxPkt.pitch_cdeg);
+
+            Serial::print(" | Y: ");
+            Serial::print(rxPkt.yaw_cdps);
+
+            Serial::print(" | THR: ");
+            Serial::print(rxPkt.throttle);
+
+            Serial::print(" | FLG: ");
+            Serial::print(rxPkt.flags);
+
+            Serial::print("\r\n");
+        }
     }
 }

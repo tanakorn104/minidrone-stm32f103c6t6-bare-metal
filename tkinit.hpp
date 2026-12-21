@@ -153,6 +153,7 @@ namespace TK
         using IOPCEN = rw_bits<wordAddr, 4, 1>;
         using ADC1   = rw_bits<wordAddr, 9, 1>;
         using ADC2   = rw_bits<wordAddr, 10, 1>;
+        using SPI1EN = rw_bits<wordAddr, 12, 1>;
         using USART1 = rw_bits<wordAddr, 14, 1>;
     };
 
